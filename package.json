@@ -1,0 +1,24 @@
+{
+  "name": "devin-remediation-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Event-driven automation that uses the Devin API to autonomously remediate engineering issues",
+  "workspaces": [
+    "orchestrator",
+    "dashboard"
+  ],
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:orchestrator dev:dashboard",
+    "dev:orchestrator": "npm run dev --workspace=orchestrator",
+    "dev:dashboard": "npm run dev --workspace=dashboard",
+    "build": "npm run build --workspace=orchestrator && npm run build --workspace=dashboard",
+    "typecheck": "npm run typecheck --workspace=orchestrator && npm run typecheck --workspace=dashboard",
+    "test": "npm run test --workspace=orchestrator"
+  },
+  "devDependencies": {
+    "npm-run-all": "^4.1.5"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

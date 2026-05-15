@@ -1,0 +1,16 @@
+services:
+  pipeline:
+    build: .
+    container_name: devin-remediation-pipeline
+    ports:
+      - "8787:8787"
+    # Devin + GitHub credentials and tuning, read from .env (see .env.example).
+    env_file:
+      - .env
+    # Persist the pipeline state across restarts.
+    volumes:
+      - pipeline-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  pipeline-data:
