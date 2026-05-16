@@ -89,6 +89,25 @@ export class Orchestrator {
     return task;
   }
 
+  /**
+   * Drop an issue's existing task and dispatch a fresh Devin session for it.
+   * Used to retry a remediation that failed or finished without a pull request.
+   */
+  async redispatch(issueNumber: number): Promise<RemediationTask | null> {
+    this.store.deleteTask(`${config.github.repo}#${issueNumber}`);
+    let issue: RemediationIssue;
+    try {
+      issue = await this.github.getIssue(issueNumber);
+    } catch (err) {
+      this.store.log(
+        'error',
+        `Retry failed to load issue #${issueNumber}: ${err instanceof Error ? err.message : err}`,
+      );
+      return null;
+    }
+    return this.dispatch(issue, 'manual');
+  }
+
   /** Poll every active session and reconcile task state with Devin. */
   async pollActive(): Promise<void> {
     for (const task of this.store.activeTasks()) {
@@ -128,7 +147,8 @@ export class Orchestrator {
       if (pr.merged && task.status !== 'completed') {
         task.status = 'completed';
         task.completedAt = task.completedAt ?? Date.now();
-      } else if (isNewPr && task.status === 'running') {
+      } else if (isNewPr && task.status !== 'completed') {
+        // A PR landing supersedes any earlier running/failed/blocked state.
         task.status = 'pr_open';
       }
       if (isNewPr || pr.merged) {

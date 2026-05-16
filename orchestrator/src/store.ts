@@ -76,6 +76,11 @@ export class Store {
     this.persist();
   }
 
+  /** Remove a task so its issue can be re-dispatched as a fresh session. */
+  deleteTask(id: string): void {
+    if (this.tasks.delete(id)) this.persist();
+  }
+
   /** Append an event and mirror it to stdout (the orchestrator's log stream). */
   log(level: PipelineEvent['level'], message: string, taskId?: string): void {
     const event: PipelineEvent = { ts: Date.now(), level, message, taskId };

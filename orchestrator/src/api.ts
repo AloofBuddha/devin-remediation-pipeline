@@ -37,4 +37,25 @@ export function registerApi(
     const result = await runScan(orchestrator, github, store);
     return { ...result };
   });
+
+  /** Retry one issue — drop its task and dispatch a fresh Devin session. */
+  app.post('/api/retry/:issue', async (req) => {
+    const issueNumber = Number((req.params as { issue: string }).issue);
+    if (!Number.isInteger(issueNumber)) {
+      return { error: 'issue must be an integer' };
+    }
+    const task = await orchestrator.redispatch(issueNumber);
+    return { redispatched: Boolean(task), task: task?.id ?? null };
+  });
+
+  /** Retry every task that has no pull request — the bulk recovery path. */
+  app.post('/api/retry', async () => {
+    const targets = store.listTasks().filter((t) => !t.prUrl);
+    const results = [];
+    for (const t of targets) {
+      const task = await orchestrator.redispatch(t.issueNumber);
+      results.push({ issue: t.issueNumber, redispatched: Boolean(task) });
+    }
+    return { retried: results.length, results };
+  });
 }
