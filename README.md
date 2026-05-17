@@ -100,16 +100,19 @@ The dashboard answers four questions, in priority order:
 | --------------------------------- | --------------------------------------------- |
 | Health banner + pipeline metrics  | Orchestrator (derived from sessions + GitHub) |
 | **Devin Analytics** section       | **Devin v3 `/metrics` + `/consumption`**      |
-| Task table (issue → session → PR) | Orchestrator state                            |
+| Task list (issue → session → PR)  | Orchestrator state                            |
 | Activity log                      | Orchestrator event stream                     |
 | GitHub issue comments             | Posted by the orchestrator                    |
 
 ## Dashboard
 
-- **Dashboard tab** (live): health, pipeline metrics, Devin Analytics,
-  throughput, task table, activity log. Panels and task rows expand to a large
-  detail view. Relative timestamps tick every second.
+- **Dashboard tab** (live): health banner, pipeline metrics, Devin Analytics,
+  throughput, the remediation-task list, and the activity log. Each task is a
+  card that shows Devin's summary inline; click one for full detail. Relative
+  timestamps tick every second.
 - **Configuration tab**: triggers, the Devin playbook, and pipeline settings.
+- **Demo mode** — append `?demo=true` to the dashboard URL to watch a simulated
+  fleet move through the full lifecycle live, with no backend or credentials.
 
 ## Architecture
 
@@ -194,7 +197,7 @@ Why the solution looks the way it does:
 | Requirement                        | How it is met                                                                                                                      |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Analytics / reporting              | A dashboard whose **Devin Analytics** section is sourced from Devin's `/metrics` + `/consumption` APIs, alongside pipeline metrics |
-| Status of active & completed tasks | The task table — issue → session → PR — with per-task plain-language status                                                        |
+| Status of active & completed tasks | The task list — issue → session → PR — each card showing Devin's summary and a plain-language status                               |
 | Success / failure signals          | Success rate, structured-output verdicts, and the pipeline health banner                                                           |
 | Throughput / progress tracking     | A 24-hour throughput chart plus Devin's own session-creation metrics                                                               |
 
@@ -239,7 +242,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open **http://localhost:8787** — dashboard and API on one port.
+Open **http://localhost:8787** — dashboard and API on one port. Append
+`/?demo=true` for the no-setup simulation described below.
 
 ### Local development
 
@@ -261,11 +265,21 @@ npm run build       # production build of both workspaces
 
 ## Simulating the workflow
 
-The pipeline is event-driven — drive it three ways:
+**No-setup simulation** — append `?demo=true` to the dashboard URL
+(`http://localhost:8787/?demo=true`, or `http://localhost:5173/?demo=true` in
+dev). This runs a fully in-browser simulation: a synthetic fleet of issues is
+discovered and walked through the Devin session lifecycle — queued → running →
+PR open → completed — with ACUs accruing, the health banner reacting, and the
+activity log streaming. It needs no Devin or GitHub credentials and never calls
+the orchestrator. Click _Run scan_ to dispatch another issue. It is the
+fastest way to see why the dashboard is useful as a live operations view.
+
+**Driving the real pipeline** — with credentials configured, the event-driven
+pipeline can be driven three ways:
 
 1. **Scheduled** — the scanner picks up labeled issues every `SCAN_CRON` tick.
-2. **Manual** — click _Run scan_ in the dashboard, or `curl -X POST
-localhost:8787/api/scan`.
+2. **Manual scan** — click _Run scan_ in the dashboard, or `curl -X POST
+   localhost:8787/api/scan`.
 3. **Real-time webhook** — point a GitHub `issues` webhook at
    `POST /webhook/github` (use a tunnel such as `ngrok` locally) and label an
    issue; it dispatches immediately.
@@ -276,16 +290,17 @@ To add work: open an issue in the fork and apply the `devin-remediate` label.
 
 [`AloofBuddha/superset`](https://github.com/AloofBuddha/superset) carries six
 remediation issues — three straightforward, three deliberately harder. Source
-copies live in [`superset-issues/`](./superset-issues).
+copies live in [`superset-issues/`](./superset-issues). Every issue links to its
+page on the fork, and every one was remediated by a Devin-authored pull request.
 
-| #   | Issue                                                       | Category       | Difficulty      |
-| --- | ----------------------------------------------------------- | -------------- | --------------- |
-| 1   | Remediate npm dependency vulnerabilities                    | Vulnerability  | Straightforward |
-| 2   | Upgrade outdated `@types/*` dependencies                    | Dependency     | Straightforward |
-| 3   | Resolve ESLint issues in `src/utils`                        | Code quality   | Straightforward |
-| 5   | Re-enable disabled tests in `Column.test.tsx`               | Bug / test gap | Harder          |
-| 6   | Fix the flaky CI-only test in `databases/api_test.py`       | Flaky test     | Harder          |
-| 7   | Resolve the `FIXME` brush-state bug in parallel-coordinates | Known defect   | Harder          |
+| Issue | Category | Difficulty | Devin's PR |
+| ----- | -------- | ---------- | ---------- |
+| [#1 — Remediate npm dependency vulnerabilities](https://github.com/AloofBuddha/superset/issues/1) | Vulnerability | Straightforward | [PR #4](https://github.com/AloofBuddha/superset/pull/4) |
+| [#2 — Upgrade outdated `@types/*` dependencies](https://github.com/AloofBuddha/superset/issues/2) | Dependency | Straightforward | [PR #8](https://github.com/AloofBuddha/superset/pull/8) |
+| [#3 — Resolve ESLint issues in `src/utils`](https://github.com/AloofBuddha/superset/issues/3) | Code quality | Straightforward | [PR #10](https://github.com/AloofBuddha/superset/pull/10) |
+| [#5 — Re-enable disabled tests in `Column.test.tsx`](https://github.com/AloofBuddha/superset/issues/5) | Bug / test gap | Harder | [PR #11](https://github.com/AloofBuddha/superset/pull/11) |
+| [#6 — Fix the flaky CI-only test in `databases/api_test.py`](https://github.com/AloofBuddha/superset/issues/6) | Flaky test | Harder | [PR #12](https://github.com/AloofBuddha/superset/pull/12) |
+| [#7 — Resolve the `FIXME` brush-state bug in parallel-coordinates](https://github.com/AloofBuddha/superset/issues/7) | Known defect | Harder | [PR #9](https://github.com/AloofBuddha/superset/pull/9) |
 
 ## Project layout
 
