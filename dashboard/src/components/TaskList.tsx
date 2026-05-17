@@ -70,7 +70,7 @@ function TaskCard({ task, onOpen }: { task: RemediationTask; onOpen: () => void 
       {body && (
         <p
           className={`mt-2 text-sm leading-relaxed ${
-            task.error
+            task.error || task.status === 'failed'
               ? 'text-red-400/80'
               : task.summary
                 ? 'text-zinc-400'

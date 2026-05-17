@@ -30,15 +30,19 @@ interface Template {
   title: string;
   acus: number;
   summary: string;
-  /** True if the session pauses for input mid-run (exercises the health banner). */
-  blocks: boolean;
+  /**
+   * `normal` — runs straight through to a PR.
+   * `blocked` — pauses for input mid-run, then resumes (exercises the banner).
+   * `failed` — Devin investigates, cannot safely fix it, opens no PR.
+   */
+  kind: 'normal' | 'blocked' | 'failed';
 }
 
 /** Synthetic issues the demo "discovers" — realistic Superset maintenance work. */
 const TEMPLATES: Template[] = [
   {
     trigger: 'scan',
-    blocks: false,
+    kind: 'normal',
     acus: 2.4,
     title: '[Security] Pin unpinned transitive dependency flagged by pip-audit',
     summary:
@@ -46,7 +50,7 @@ const TEMPLATES: Template[] = [
   },
   {
     trigger: 'webhook',
-    blocks: false,
+    kind: 'normal',
     acus: 1.3,
     title: '[Code quality] Resolve ESLint no-unused-vars warnings in explore/',
     summary:
@@ -54,7 +58,7 @@ const TEMPLATES: Template[] = [
   },
   {
     trigger: 'webhook',
-    blocks: true,
+    kind: 'blocked',
     acus: 3.6,
     title: '[Bug] Diagnose and fix the flaky CI-only test in databases/api_test.py',
     summary:
@@ -62,7 +66,7 @@ const TEMPLATES: Template[] = [
   },
   {
     trigger: 'scan',
-    blocks: false,
+    kind: 'normal',
     acus: 1.8,
     title: '[Dependency] Upgrade outdated @types/* dev dependencies',
     summary:
@@ -70,7 +74,7 @@ const TEMPLATES: Template[] = [
   },
   {
     trigger: 'webhook',
-    blocks: false,
+    kind: 'normal',
     acus: 2.9,
     title: '[Bug] Re-enable the skipped tests in Column.test.tsx',
     summary:
@@ -78,11 +82,21 @@ const TEMPLATES: Template[] = [
   },
   {
     trigger: 'scan',
-    blocks: true,
+    kind: 'blocked',
     acus: 3.1,
     title: '[Defect] Resolve the FIXME brush-state bug in parallel-coordinates',
     summary:
       'Fixed the parallel-coordinates brush losing its selection on re-render by lifting the brush extent into stable state. Verified the FIXME scenario by hand and with an added regression test.',
+  },
+  {
+    // A genuinely hard issue — Devin investigates, spends real ACUs, and
+    // honestly reports it cannot safely fix it rather than opening a bad PR.
+    trigger: 'webhook',
+    kind: 'failed',
+    acus: 4.9,
+    title: '[Bug] Intermittent result-cache corruption under concurrent dashboard loads',
+    summary:
+      'Could not fix — opened no PR. Reproduced the corruption only intermittently (~1 run in 40) and traced it to a race between the async query-result cache and concurrent chart fetches. A correct fix needs an invalidation/locking redesign across the caching layer with regression risk elsewhere — an architectural call for an engineer, not a safe autonomous change. Investigation notes and a flaky repro script were posted to the issue.',
   },
 ];
 
@@ -103,6 +117,19 @@ const BLOCKED_PHASES: Phase[] = [
   { status: 'pr_open', ms: 5_000 },
   { status: 'completed', ms: Infinity },
 ];
+
+/** A long investigation that ends without a PR — Devin reports it cannot fix it. */
+const FAILED_PHASES: Phase[] = [
+  { status: 'queued', ms: QUEUE_MS },
+  { status: 'running', ms: 14_000 },
+  { status: 'failed', ms: Infinity },
+];
+
+function phasesFor(kind: Template['kind']): Phase[] {
+  if (kind === 'blocked') return BLOCKED_PHASES;
+  if (kind === 'failed') return FAILED_PHASES;
+  return NORMAL_PHASES;
+}
 
 /** Real Devin PRs on the fork, so PR links in the demo actually resolve. */
 const REAL_PRS = [12, 11, 10, 9, 8, 4];
@@ -155,9 +182,11 @@ export class DemoEngine {
   private lastScanAt = Date.now();
 
   constructor() {
-    // Seed a history so the board is populated from the first frame: older
-    // completed work, plus two sessions already in flight.
-    const offsets = [5 * 3.6e6, 3.4e6, 1.9e6, 52 * 60e3, 24 * 60e3, 12_000, 4_000];
+    // Seed a history so the board is populated from the first frame. The eight
+    // offsets line up with the template cycle so the seventh — the `failed`
+    // template — lands in completed history: the board shows one honest
+    // failure (and a sub-100% success rate) from the very first frame.
+    const offsets = [5.2 * 3.6e6, 3.6e6, 2.1e6, 58 * 60e3, 33 * 60e3, 14 * 60e3, 6 * 60e3, 9_000];
     for (const offset of offsets) this.spawn(Date.now() - offset);
     this.advanceAll(Date.now());
   }
@@ -212,7 +241,7 @@ export class DemoEngine {
     const template = TEMPLATES[this.templateIdx % TEMPLATES.length]!;
     this.templateIdx++;
     const num = this.nextIssue++;
-    const phases = template.blocks ? BLOCKED_PHASES : NORMAL_PHASES;
+    const phases = phasesFor(template.kind);
     const task: SimTask = {
       id: `${REPO}#${num}`,
       issueNumber: num,
@@ -281,6 +310,16 @@ export class DemoEngine {
       task.devinStatus = 'finished';
       task.summary = task._summary;
       this.emit('success', `Remediation complete for #${num} — fixed (${task._finalAcus} ACUs)`, ts, task.id);
+    } else if (status === 'failed') {
+      task.completedAt = ts;
+      task.devinStatus = 'finished';
+      task.summary = task._summary;
+      this.emit(
+        'error',
+        `Remediation failed for #${num} — could_not_fix, no PR (${task._finalAcus} ACUs spent)`,
+        ts,
+        task.id,
+      );
     }
   }
 
