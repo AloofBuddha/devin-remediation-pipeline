@@ -43,29 +43,28 @@ export function DashboardTab({ data }: { data: Overview }) {
       <Panel
         title="Devin analytics"
         subtitle="First-party metrics from Devin's v3 API — not derived from GitHub"
-        expandable
       >
         <DevinAnalyticsPanel analytics={data.devinAnalytics} />
       </Panel>
 
-      <Panel title="Throughput" subtitle="Tasks created per hour, last 24h" expandable>
+      <Panel title="Throughput" subtitle="Tasks created per hour, last 24h">
         <ThroughputChart throughput={metrics.throughput} />
       </Panel>
 
-      {/* The centerpiece: live remediations take 3/4, the activity log rides alongside.
-          A fixed row height keeps both panels exactly the same length. */}
-      <div className="grid gap-3 lg:h-[34rem] lg:grid-cols-4">
+      {/* The centerpiece: live remediations take 3/4, the activity log rides
+          alongside. Each panel's content caps at 34rem and scrolls; the grid
+          stretches the shorter panel card so the two are the same height. */}
+      <div className="grid gap-3 lg:grid-cols-4">
         <div className="lg:col-span-3">
           <Panel
             title="Remediation tasks"
             subtitle={`${data.tasks.length} tracked · ${active} active · click a card for full detail`}
-            expandable
           >
             <TaskList tasks={data.tasks} />
           </Panel>
         </div>
         <div className="lg:col-span-1">
-          <Panel title="Activity log" subtitle="Live event stream" expandable>
+          <Panel title="Activity log" subtitle="Live event stream">
             <EventLog events={data.events} />
           </Panel>
         </div>

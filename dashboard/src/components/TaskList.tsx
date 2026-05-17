@@ -100,7 +100,7 @@ export function TaskList({ tasks }: { tasks: RemediationTask[] }) {
 
   return (
     <>
-      <ul className="h-full space-y-2 overflow-y-auto p-3">
+      <ul className="max-h-[34rem] space-y-2 overflow-y-auto p-3">
         {tasks.map((t) => (
           <TaskCard key={t.id} task={t} onOpen={() => setSelectedId(t.id)} />
         ))}

@@ -121,6 +121,7 @@ interface SimTask extends RemediationTask {
   _phases: Phase[];
   _phaseIdx: number;
   _finalAcus: number;
+  _summary: string;
 }
 
 function round1(n: number): number {
@@ -169,13 +170,7 @@ export class DemoEngine {
       this.spawn(now);
       this.advanceAll(now);
     }
-    // Keep the board and log bounded over a long-running demo.
-    if (this.tasks.length > 12) {
-      this.tasks = [...this.tasks].sort((a, b) => a.createdAt - b.createdAt).slice(-12);
-    }
-    if (this.events.length > 200) {
-      this.events = [...this.events].sort((a, b) => b.ts - a.ts).slice(0, 200);
-    }
+    this.trim();
   }
 
   /** "Run scan" in demo mode — discover a new issue right now. */
@@ -183,6 +178,17 @@ export class DemoEngine {
     this.lastScanAt = now;
     this.spawn(now);
     this.advanceAll(now);
+    this.trim();
+  }
+
+  /** Keep the board and log bounded over a long-running demo. */
+  private trim(): void {
+    if (this.tasks.length > 12) {
+      this.tasks = [...this.tasks].sort((a, b) => a.createdAt - b.createdAt).slice(-12);
+    }
+    if (this.events.length > 200) {
+      this.events = [...this.events].sort((a, b) => b.ts - a.ts).slice(0, 200);
+    }
   }
 
   snapshot(): Overview {
@@ -221,6 +227,7 @@ export class DemoEngine {
       _phases: phases,
       _phaseIdx: 0,
       _finalAcus: template.acus,
+      _summary: template.summary,
     };
     this.tasks.push(task);
     this.lastSpawnAt = createdAt;
@@ -272,17 +279,26 @@ export class DemoEngine {
     } else if (status === 'completed') {
       task.completedAt = ts;
       task.devinStatus = 'finished';
-      task.summary = TEMPLATES[(num - 30) % TEMPLATES.length]!.summary;
+      task.summary = task._summary;
       this.emit('success', `Remediation complete for #${num} — fixed (${task._finalAcus} ACUs)`, ts, task.id);
     }
   }
 
-  /** ACUs accrue across the active (post-queue) portion of the run. */
+  /** ACUs accrue only while Devin is working — not while queued or paused. */
   private acuAt(task: SimTask, elapsed: number): number {
-    const finite = phaseStartMs(task._phases, task._phases.length - 1);
-    const activeMs = finite - QUEUE_MS;
-    const activeElapsed = Math.max(0, elapsed - QUEUE_MS);
-    return round1(task._finalAcus * Math.min(1, activeElapsed / activeMs));
+    let workedMs = 0;
+    let totalWorkMs = 0;
+    let acc = 0;
+    for (const phase of task._phases) {
+      const phaseMs = Number.isFinite(phase.ms) ? phase.ms : 0;
+      if (phase.status === 'running' || phase.status === 'pr_open') {
+        totalWorkMs += phaseMs;
+        workedMs += Math.min(phaseMs, Math.max(0, elapsed - acc));
+      }
+      acc += phaseMs;
+    }
+    if (totalWorkMs === 0) return 0;
+    return round1(task._finalAcus * Math.min(1, workedMs / totalWorkMs));
   }
 
   private nextPr(): number {
