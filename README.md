@@ -15,12 +15,12 @@ Built as a take-home against [`apache/superset`](https://github.com/apache/super
 
 ## The problem it solves
 
-Engineering backlogs fill with *bounded, low-novelty* work — dependency bumps,
+Engineering backlogs fill with _bounded, low-novelty_ work — dependency bumps,
 `npm audit` findings, flaky tests, lingering `FIXME`s, lint debt. It is real
 work with real risk if ignored, and it is exactly the work that never gets
 prioritized because a senior engineer's time is worth more elsewhere.
 
-This pipeline makes that backlog *self-draining*: a triage engineer applies a
+This pipeline makes that backlog _self-draining_: a triage engineer applies a
 label, and an autonomous agent does the investigation, the fix, the tests, and
 the PR. A human still reviews and merges — judgement stays with people, the toil
 moves to the agent.
@@ -28,7 +28,7 @@ moves to the agent.
 ## How it works
 
 ```
-                  ┌──────────────── triggers ─────────────────┐
+                  ┌──────────────── triggers ──────────────────┐
    GitHub issue   │  scheduled scan (cron)                     │
    labeled  ──────┤  GitHub webhook (real-time, HMAC-verified) │
  'devin-remediate'│  Devin-native scheduled session (proactive)│
@@ -40,12 +40,12 @@ moves to the agent.
                             └─────────┬─────────┘  polls them, reconciles PRs,
                        ┌──────────────┼──────────────┐  comments on issues
                        ▼              ▼              ▼
-              ┌──────────────┐ ┌────────────┐ ┌──────────────┐
-              │ Devin v3 API │ │ Devin v3   │ │  GitHub API  │
-              │ sessions +   │ │ analytics  │ │ issues + PRs │
-              │ playbooks +  │ │ /metrics + │ │              │
-              │ schedules    │ │ /consumption│ │             │
-              └──────────────┘ └────────────┘ └──────────────┘
+              ┌──────────────┐ ┌─────────────┐ ┌──────────────┐
+              │ Devin v3 API │ │ Devin v3    │ │  GitHub API  │
+              │ sessions +   │ │ analytics   │ │ issues + PRs │
+              │ playbooks +  │ │ /metrics +  │ │              │
+              │ schedules    │ │ /consumption│ │              │
+              └──────────────┘ └─────────────┘ └──────────────┘
                                       ▲
                             ┌─────────┴─────────┐
                             │     Dashboard     │  live ops view +
@@ -60,7 +60,7 @@ moves to the agent.
    **playbook** (`playbook_id`) and a `structured_output_schema`, with
    `bypass_approval` so the agent runs autonomously. If Devin still pauses for
    input, the orchestrator sends one "proceed" nudge.
-3. **The orchestrator reconciles state** — it polls each session, *and*
+3. **The orchestrator reconciles state** — it polls each session, _and_
    independently scans GitHub for PRs on `devin/remediate-issue-*` branches, so
    a PR is surfaced even if the session API does not list it. Status comments
    are posted back onto the issue.
@@ -73,16 +73,16 @@ moves to the agent.
 The orchestrator never writes code — it frames problems and manages an
 autonomous agent. It uses Devin well beyond "create a session":
 
-| Devin v3 capability | How the pipeline uses it |
-|---|---|
-| **Sessions** | One session per issue, with structured output + ACU cap |
-| **Playbooks** | A governed remediation procedure, provisioned once and attached to every session via `playbook_id` |
-| **Scheduled sessions** | A Devin-native recurring "proactive audit" registered via the schedules API |
-| **Analytics** (`/metrics`, `/consumption`) | The observability layer is built on Devin's own data, not just GitHub |
-| **Structured output** | Devin returns a typed verdict (`fixed`/`partial`/`could_not_fix`) so success is measured, not guessed |
-| **`bypass_approval` + messages** | Sessions run autonomously; a paused session is nudged to proceed |
+| Devin v3 capability                        | How the pipeline uses it                                                                              |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| **Sessions**                               | One session per issue, with structured output + ACU cap                                               |
+| **Playbooks**                              | A governed remediation procedure, provisioned once and attached to every session via `playbook_id`    |
+| **Scheduled sessions**                     | A Devin-native recurring "proactive audit" registered via the schedules API                           |
+| **Analytics** (`/metrics`, `/consumption`) | The observability layer is built on Devin's own data, not just GitHub                                 |
+| **Structured output**                      | Devin returns a typed verdict (`fixed`/`partial`/`could_not_fix`) so success is measured, not guessed |
+| **`bypass_approval` + messages**           | Sessions run autonomously; a paused session is nudged to proceed                                      |
 
-> **Webhooks:** Devin has no *outbound* session-event webhooks (its webhook
+> **Webhooks:** Devin has no _outbound_ session-event webhooks (its webhook
 > support is inbound — external event → new session). Session lifecycle is
 > therefore polled; the inbound GitHub `issues` webhook is the real-time trigger.
 
@@ -96,13 +96,13 @@ The dashboard answers four questions, in priority order:
 3. **What needs a human?** — every task carries a plain-language status reason.
 4. **Is it worth it?** — success rate, time-to-PR, ACU spend.
 
-| Layer | Source |
-|---|---|
-| Health banner + pipeline metrics | Orchestrator (derived from sessions + GitHub) |
-| **Devin Analytics** section | **Devin v3 `/metrics` + `/consumption`** |
-| Task table (issue → session → PR) | Orchestrator state |
-| Activity log | Orchestrator event stream |
-| GitHub issue comments | Posted by the orchestrator |
+| Layer                             | Source                                        |
+| --------------------------------- | --------------------------------------------- |
+| Health banner + pipeline metrics  | Orchestrator (derived from sessions + GitHub) |
+| **Devin Analytics** section       | **Devin v3 `/metrics` + `/consumption`**      |
+| Task table (issue → session → PR) | Orchestrator state                            |
+| Activity log                      | Orchestrator event stream                     |
+| GitHub issue comments             | Posted by the orchestrator                    |
 
 ## Dashboard
 
@@ -115,10 +115,10 @@ The dashboard answers four questions, in priority order:
 
 A TypeScript monorepo deployed as a single container.
 
-| Workspace | Stack | Responsibility |
-|---|---|---|
+| Workspace       | Stack                            | Responsibility                                                                       |
+| --------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
 | `orchestrator/` | Fastify, node-cron, Octokit, Zod | Triggers, Devin session/playbook/schedule lifecycle, analytics, GitHub I/O, REST API |
-| `dashboard/` | React 19, Vite, Tailwind v4 | Observability UI (served by the orchestrator in production) |
+| `dashboard/`    | React 19, Vite, Tailwind v4      | Observability UI (served by the orchestrator in production)                          |
 
 ## Design decisions & rationale
 
@@ -144,7 +144,7 @@ Why the solution looks the way it does:
 
 - **Three triggers, because "event-driven" has more than one shape.** A polling
   scanner is robust and demo-friendly; a GitHub webhook is genuinely real-time;
-  a Devin-native scheduled session lets the agent do its own *triage*. All three
+  a Devin-native scheduled session lets the agent do its own _triage_. All three
   converge on one idempotent dispatch path.
 
 - **Idempotent everything.** Tasks are keyed by `repo#issue`; the playbook and
@@ -155,7 +155,7 @@ Why the solution looks the way it does:
   session that "finishes" but reports `could_not_fix` is counted as a failure —
   the success rate stays honest.
 
-- **Two-source PR detection.** PRs are correlated from Devin's session API *and*
+- **Two-source PR detection.** PRs are correlated from Devin's session API _and_
   from a GitHub scan of `devin/remediate-issue-*` branches. Either source alone
   misses PRs (the session API did not surface PR #4); together they are reliable.
 
@@ -164,9 +164,9 @@ Why the solution looks the way it does:
   surfaced in a banner above everything else — an earlier version buried an
   out-of-quota failure as a vague per-task "blocked", and that was the bug.
 
-- **Polling for session lifecycle.** Devin has no *outbound* webhooks, so the
+- **Polling for session lifecycle.** Devin has no _outbound_ webhooks, so the
   orchestrator polls sessions every 20s. The GitHub webhook covers the real-time
-  *inbound* trigger.
+  _inbound_ trigger.
 
 - **JSON-file state store, single container.** The data volume is tiny; a
   database would be over-engineering. One multi-stage image runs the API,
@@ -176,35 +176,35 @@ Why the solution looks the way it does:
 
 **Part 1 — Select a use case**
 
-| Requirement | How it is met |
-|---|---|
-| Fork the repository | [`AloofBuddha/superset`](https://github.com/AloofBuddha/superset) |
+| Requirement                | How it is met                                                                                                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fork the repository        | [`AloofBuddha/superset`](https://github.com/AloofBuddha/superset)                                                                                                                                                                                      |
 | Create issues to remediate | 6 issues labeled `devin-remediate` — 3 straightforward (vulnerability, dependency upgrade, code quality) and 3 harder (re-enable disabled tests, fix a flaky CI-only test, resolve a real `FIXME`). Sources in [`superset-issues/`](./superset-issues) |
 
 **Part 2 — Build an event-driven automation**
 
-| Requirement | How it is met |
-|---|---|
-| Triggered by an event | Three triggers: a scheduled scan, a real-time GitHub `issues` webhook, and a Devin-native scheduled session |
+| Requirement                                       | How it is met                                                                                                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Triggered by an event                             | Three triggers: a scheduled scan, a real-time GitHub `issues` webhook, and a Devin-native scheduled session                                                  |
 | Programmatically initiate & manage Devin sessions | Sessions are created with a playbook, structured-output schema, and ACU cap; polled to terminal state; nudged if they pause; PRs reconciled from two sources |
-| Observable outputs for a technical audience | Pull requests, GitHub issue status comments, the live dashboard, and an activity log |
+| Observable outputs for a technical audience       | Pull requests, GitHub issue status comments, the live dashboard, and an activity log                                                                         |
 
 **Part 3 — Incorporate observability**
 
-| Requirement | How it is met |
-|---|---|
-| Analytics / reporting | A dashboard whose **Devin Analytics** section is sourced from Devin's `/metrics` + `/consumption` APIs, alongside pipeline metrics |
-| Status of active & completed tasks | The task table — issue → session → PR — with per-task plain-language status |
-| Success / failure signals | Success rate, structured-output verdicts, and the pipeline health banner |
-| Throughput / progress tracking | A 24-hour throughput chart plus Devin's own session-creation metrics |
+| Requirement                        | How it is met                                                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Analytics / reporting              | A dashboard whose **Devin Analytics** section is sourced from Devin's `/metrics` + `/consumption` APIs, alongside pipeline metrics |
+| Status of active & completed tasks | The task table — issue → session → PR — with per-task plain-language status                                                        |
+| Success / failure signals          | Success rate, structured-output verdicts, and the pipeline health banner                                                           |
+| Throughput / progress tracking     | A 24-hour throughput chart plus Devin's own session-creation metrics                                                               |
 
 **Deliverables**
 
-| Requirement | How it is met |
-|---|---|
-| Working project, using Docker | `docker compose up` — multi-stage build, single container |
-| Clear README | This file — overview, run instructions, design rationale |
-| Solution repository | This repository |
+| Requirement                          | How it is met                                                     |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| Working project, using Docker        | `docker compose up` — multi-stage build, single container         |
+| Clear README                         | This file — overview, run instructions, design rationale          |
+| Solution repository                  | This repository                                                   |
 | Forked Superset repo with the issues | [`AloofBuddha/superset`](https://github.com/AloofBuddha/superset) |
 
 ## Prerequisites
@@ -222,14 +222,14 @@ cp .env.example .env
 # then edit .env — see the comments in that file for each value
 ```
 
-| Variable | Purpose |
-|---|---|
-| `DEVIN_API_KEY` / `DEVIN_ORG_ID` | Devin v3 credentials |
-| `GITHUB_TOKEN` / `GITHUB_REPO` | Repo to watch and comment on |
-| `REMEDIATE_LABEL` | Label that opts an issue in (`devin-remediate`) |
-| `GITHUB_WEBHOOK_SECRET` | HMAC secret for verifying webhook payloads |
-| `SCAN_CRON` | How often the scheduled scanner runs |
-| `DEVIN_MAX_ACU_LIMIT` | Optional per-session ACU cap |
+| Variable                         | Purpose                                         |
+| -------------------------------- | ----------------------------------------------- |
+| `DEVIN_API_KEY` / `DEVIN_ORG_ID` | Devin v3 credentials                            |
+| `GITHUB_TOKEN` / `GITHUB_REPO`   | Repo to watch and comment on                    |
+| `REMEDIATE_LABEL`                | Label that opts an issue in (`devin-remediate`) |
+| `GITHUB_WEBHOOK_SECRET`          | HMAC secret for verifying webhook payloads      |
+| `SCAN_CRON`                      | How often the scheduled scanner runs            |
+| `DEVIN_MAX_ACU_LIMIT`            | Optional per-session ACU cap                    |
 
 ## Run
 
@@ -264,8 +264,8 @@ npm run build       # production build of both workspaces
 The pipeline is event-driven — drive it three ways:
 
 1. **Scheduled** — the scanner picks up labeled issues every `SCAN_CRON` tick.
-2. **Manual** — click *Run scan* in the dashboard, or `curl -X POST
-   localhost:8787/api/scan`.
+2. **Manual** — click _Run scan_ in the dashboard, or `curl -X POST
+localhost:8787/api/scan`.
 3. **Real-time webhook** — point a GitHub `issues` webhook at
    `POST /webhook/github` (use a tunnel such as `ngrok` locally) and label an
    issue; it dispatches immediately.
@@ -278,14 +278,14 @@ To add work: open an issue in the fork and apply the `devin-remediate` label.
 remediation issues — three straightforward, three deliberately harder. Source
 copies live in [`superset-issues/`](./superset-issues).
 
-| # | Issue | Category | Difficulty |
-|---|---|---|---|
-| 1 | Remediate npm dependency vulnerabilities | Vulnerability | Straightforward |
-| 2 | Upgrade outdated `@types/*` dependencies | Dependency | Straightforward |
-| 3 | Resolve ESLint issues in `src/utils` | Code quality | Straightforward |
-| 5 | Re-enable disabled tests in `Column.test.tsx` | Bug / test gap | Harder |
-| 6 | Fix the flaky CI-only test in `databases/api_test.py` | Flaky test | Harder |
-| 7 | Resolve the `FIXME` brush-state bug in parallel-coordinates | Known defect | Harder |
+| #   | Issue                                                       | Category       | Difficulty      |
+| --- | ----------------------------------------------------------- | -------------- | --------------- |
+| 1   | Remediate npm dependency vulnerabilities                    | Vulnerability  | Straightforward |
+| 2   | Upgrade outdated `@types/*` dependencies                    | Dependency     | Straightforward |
+| 3   | Resolve ESLint issues in `src/utils`                        | Code quality   | Straightforward |
+| 5   | Re-enable disabled tests in `Column.test.tsx`               | Bug / test gap | Harder          |
+| 6   | Fix the flaky CI-only test in `databases/api_test.py`       | Flaky test     | Harder          |
+| 7   | Resolve the `FIXME` brush-state bug in parallel-coordinates | Known defect   | Harder          |
 
 ## Project layout
 
