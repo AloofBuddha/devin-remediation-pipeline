@@ -3,8 +3,12 @@ import type { Overview } from './types';
 
 const POLL_MS = 3000;
 
-/** Polls the orchestrator's /api/overview endpoint and exposes a manual scan. */
-export function useOverview() {
+/**
+ * Polls the orchestrator's /api/overview endpoint and exposes a manual scan.
+ * Pass `enabled=false` to stand the hook down (e.g. when the demo source is
+ * active) so it does not poll a backend it is not rendering.
+ */
+export function useOverview(enabled = true) {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -23,10 +27,11 @@ export function useOverview() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     void fetchOverview();
     const id = setInterval(() => void fetchOverview(), POLL_MS);
     return () => clearInterval(id);
-  }, [fetchOverview]);
+  }, [fetchOverview, enabled]);
 
   const runScan = useCallback(async () => {
     setScanning(true);

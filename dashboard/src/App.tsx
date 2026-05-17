@@ -4,14 +4,23 @@ import { DashboardTab } from './components/DashboardTab';
 import { HealthBanner } from './components/HealthBanner';
 import { Tabs } from './components/Tabs';
 import { humanizeCron, timeAgo } from './format';
+import { useDemoOverview } from './useDemoOverview';
 import { useNow } from './useNow';
 import { useOverview } from './useOverview';
 
 const TABS = ['Dashboard', 'Configuration'] as const;
 type Tab = (typeof TABS)[number];
 
+/** `?demo=true` runs the in-browser simulation instead of the live orchestrator. */
+const isDemo =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('demo') === 'true';
+
 export function App() {
-  const { data, error, scanning, lastSyncedAt, runScan } = useOverview();
+  // Both hooks are called (rules of hooks); the inactive one stands down.
+  const live = useOverview(!isDemo);
+  const demo = useDemoOverview(isDemo);
+  const { data, error, scanning, lastSyncedAt, runScan } = isDemo ? demo : live;
   const [tab, setTab] = useState<Tab>('Dashboard');
   useNow(); // re-render every second so relative timestamps tick live
 
@@ -27,7 +36,14 @@ export function App() {
     <div className="mx-auto max-w-7xl px-6 py-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-zinc-100">Devin Remediation Pipeline</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-semibold text-zinc-100">Devin Remediation Pipeline</h1>
+            {isDemo && (
+              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-400 ring-1 ring-inset ring-amber-500/40">
+                Demo · simulated
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-sm text-zinc-500">
             <span className="text-zinc-400">{data.repo}</span> · scans{' '}
             {humanizeCron(data.scanCron)}

@@ -4,10 +4,10 @@ import { DevinAnalyticsPanel } from './DevinAnalytics';
 import { EventLog } from './EventLog';
 import { MetricCard } from './MetricCard';
 import { Panel } from './Panel';
-import { TaskTable } from './TaskTable';
+import { TaskList } from './TaskList';
 import { ThroughputChart } from './ThroughputChart';
 
-/** The live operations view — everything watchable, on one page. */
+/** The live operations view — remediation tasks take center stage. */
 export function DashboardTab({ data }: { data: Overview }) {
   const { metrics } = data;
   const active = metrics.byStatus.queued + metrics.byStatus.running + metrics.byStatus.pr_open;
@@ -48,22 +48,26 @@ export function DashboardTab({ data }: { data: Overview }) {
         <DevinAnalyticsPanel analytics={data.devinAnalytics} />
       </Panel>
 
-      <div className="grid gap-3 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-2">
-          <Panel title="Throughput" expandable>
-            <ThroughputChart throughput={metrics.throughput} />
-          </Panel>
+      <Panel title="Throughput" subtitle="Tasks created per hour, last 24h" expandable>
+        <ThroughputChart throughput={metrics.throughput} />
+      </Panel>
+
+      {/* The centerpiece: live remediations take 3/4, the activity log rides alongside. */}
+      <div className="grid gap-3 lg:grid-cols-4">
+        <div className="lg:col-span-3">
           <Panel
             title="Remediation tasks"
-            subtitle={`${data.tasks.length} tracked · click a row for detail`}
+            subtitle={`${data.tasks.length} tracked · ${active} active · click a card for full detail`}
             expandable
           >
-            <TaskTable tasks={data.tasks} />
+            <TaskList tasks={data.tasks} />
           </Panel>
         </div>
-        <Panel title="Activity log" subtitle="Live event stream" expandable>
-          <EventLog events={data.events} />
-        </Panel>
+        <div className="lg:col-span-1">
+          <Panel title="Activity log" subtitle="Live event stream" expandable>
+            <EventLog events={data.events} />
+          </Panel>
+        </div>
       </div>
     </div>
   );
