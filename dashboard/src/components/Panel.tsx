@@ -19,7 +19,7 @@ export function Panel({ title, subtitle, actions, expandable, children }: PanelP
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/60">
+    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/60">
       <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-2.5">
         <div>
           <div className="text-sm font-semibold text-zinc-200">{title}</div>
@@ -38,7 +38,7 @@ export function Panel({ title, subtitle, actions, expandable, children }: PanelP
           )}
         </div>
       </div>
-      <div>{children}</div>
+      <div className="min-h-0 flex-1">{children}</div>
       {expanded && (
         <Modal title={title} onClose={() => setExpanded(false)}>
           {children}

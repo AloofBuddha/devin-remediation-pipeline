@@ -52,8 +52,9 @@ export function DashboardTab({ data }: { data: Overview }) {
         <ThroughputChart throughput={metrics.throughput} />
       </Panel>
 
-      {/* The centerpiece: live remediations take 3/4, the activity log rides alongside. */}
-      <div className="grid gap-3 lg:grid-cols-4">
+      {/* The centerpiece: live remediations take 3/4, the activity log rides alongside.
+          A fixed row height keeps both panels exactly the same length. */}
+      <div className="grid gap-3 lg:h-[34rem] lg:grid-cols-4">
         <div className="lg:col-span-3">
           <Panel
             title="Remediation tasks"

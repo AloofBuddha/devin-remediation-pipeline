@@ -14,7 +14,7 @@ export function EventLog({ events }: { events: PipelineEvent[] }) {
     return <div className="px-4 py-8 text-center text-sm text-zinc-600">No activity yet.</div>;
   }
   return (
-    <div className="max-h-[440px] overflow-y-auto p-3 font-mono text-xs leading-relaxed">
+    <div className="h-full overflow-y-auto p-3 font-mono text-xs leading-relaxed">
       {events.map((e, i) => (
         <div key={i} className="flex gap-2 px-1 py-0.5">
           <span className="w-16 shrink-0 text-zinc-600">{clockTime(e.ts)}</span>
