@@ -28,5 +28,9 @@ RUN npm ci --omit=dev
 COPY --from=build /app/orchestrator/dist orchestrator/dist
 COPY --from=build /app/dashboard/dist dashboard/dist
 
+# Seed snapshot — loaded only when the data volume has no state yet, so a fresh
+# `docker compose up` shows a populated dashboard.
+COPY orchestrator/seed-state.json ./
+
 EXPOSE 8787
 CMD ["node", "orchestrator/dist/index.js"]

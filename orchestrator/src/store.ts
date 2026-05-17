@@ -10,6 +10,13 @@ import type { ProvisionedResources } from './provision.js';
 import type { Metrics, PipelineEvent, RemediationTask, TaskStatus } from './types.js';
 
 const STATE_FILE = process.env.STATE_FILE ?? 'data/state.json';
+/**
+ * Committed snapshot of a real remediation run. Loaded only when no live state
+ * file exists yet, so a fresh clone shows a populated dashboard immediately
+ * instead of an empty one. The first persist() writes to STATE_FILE and takes
+ * over from there.
+ */
+const SEED_FILE = 'seed-state.json';
 const MAX_EVENTS = 500;
 
 interface Persisted {
@@ -37,13 +44,18 @@ export class Store {
   private provisioned: ProvisionedResources | null = null;
 
   constructor() {
-    if (existsSync(STATE_FILE)) {
+    const source = existsSync(STATE_FILE)
+      ? STATE_FILE
+      : existsSync(SEED_FILE)
+        ? SEED_FILE
+        : null;
+    if (source) {
       try {
-        const data = JSON.parse(readFileSync(STATE_FILE, 'utf8')) as Persisted;
+        const data = JSON.parse(readFileSync(source, 'utf8')) as Persisted;
         for (const t of data.tasks ?? []) this.tasks.set(t.id, t);
         this.events = data.events ?? [];
       } catch {
-        console.warn(`Could not parse ${STATE_FILE}; starting empty.`);
+        console.warn(`Could not parse ${source}; starting empty.`);
       }
     }
   }
