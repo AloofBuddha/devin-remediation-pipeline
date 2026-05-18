@@ -188,8 +188,11 @@ export class Orchestrator {
       try {
         await this.devin.sendMessage(
           session.session_id,
-          'Please proceed autonomously: complete the remediation per the playbook ' +
-            'and open a pull request. Do not wait for further confirmation.',
+          'Proceed autonomously — do not wait for confirmation. If the pull ' +
+            'request is already open and the fix is complete, return the ' +
+            'structured output and end the session now; manual testing is the ' +
+            "reviewer's job, not yours. Otherwise, finish the remediation and " +
+            'open the pull request.',
         );
         this.store.log('info', 'Devin paused for input — sent a proceed nudge', task.id);
       } catch (err) {
@@ -257,7 +260,9 @@ function buildPrompt(issue: RemediationIssue): string {
     `4. Run any tests or linters relevant to your change and make sure they pass.`,
     `5. Open a pull request against master. The description must include`,
     `   "Fixes #${issue.number}" and explain what changed and why. Do not merge it.`,
-    ``,
-    `When done, return the required structured output describing the outcome.`,
+    `6. Once the pull request is open, return the structured output describing the`,
+    `   outcome and end the session. Manual or visual testing in a running`,
+    `   environment is the reviewer's job — do not pause to ask about it, and do`,
+    `   not wait for any further confirmation.`,
   ].join('\n');
 }
